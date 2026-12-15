@@ -1,7 +1,7 @@
 /*
   DATOS DE LA BODA DE SOL & SANTIAGO
   Todo lo que cambia de una boda a otra está aquí.
-  PENDIENTE de los novios: hora, regalos, tips, canción.
+  PENDIENTE de los novios: hora, regalos, tips.
 */
 export const boda = {
   novia: "Sol",

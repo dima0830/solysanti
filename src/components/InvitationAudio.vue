@@ -20,7 +20,8 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import cancionUrl from "@/assets/audio/Joan-Sebastian-Disename.mp3";
+// canción del video de la preboda de los novios (48 s, se repite)
+import cancionUrl from "@/assets/audio/cancion-sol-santi.mp3";
 
 const audioRef = ref<HTMLAudioElement | null>(null);
 const sonando = ref(false);
