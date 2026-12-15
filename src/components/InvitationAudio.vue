@@ -14,7 +14,6 @@
     </svg>
     <span class="texto">{{ sonando ? "Pausar" : "Música" }}</span>
 
-    <audio ref="marchaRef" :src="marchaUrl" preload="auto" loop></audio>
     <audio ref="audioRef" :src="cancionUrl" preload="none" loop></audio>
   </button>
 </template>
@@ -22,80 +21,28 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import cancionUrl from "@/assets/audio/Joan-Sebastian-Disename.mp3";
-/* Marcha nupcial (Wagner, "Bridal Chorus"): Kevin MacLeod, incompetech.com, CC BY 2.0 — crédito en el cierre */
-import marchaUrl from "@/assets/audio/marcha-nupcial-wagner.mp3";
-
-/*
-  DOS MÚSICAS:
-  1) al tocar las puertas de la entrada suena la marcha nupcial, suave;
-  2) al tocar "Abrir invitación" la marcha se desvanece y empieza la canción de los novios.
-  El botón flotante pausa o reanuda la que esté sonando.
-*/
-const VOLUMEN_MARCHA = 0.55;
 
 const audioRef = ref<HTMLAudioElement | null>(null);
-const marchaRef = ref<HTMLAudioElement | null>(null);
 const sonando = ref(false);
-let actual: "marcha" | "cancion" = "marcha";
 
-const pista = () => (actual === "marcha" ? marchaRef.value : audioRef.value);
-
-async function reproducir(audio: HTMLAudioElement | null) {
-  if (!audio) return;
-  try {
-    await audio.play();
-    sonando.value = true;
-  } catch (error) {
-    sonando.value = false;
-    console.error("No se pudo reproducir el audio.", error);
-  }
-}
-
-/* baja el volumen poco a poco y pausa (en iPhone el volumen no se puede cambiar: solo pausa) */
-function desvanecer(audio: HTMLAudioElement | null, ms = 1400) {
-  if (!audio || audio.paused) return;
-  const inicio = audio.volume;
-  const t0 = performance.now();
-  const paso = (t: number) => {
-    const avance = Math.min(1, (t - t0) / ms);
-    audio.volume = inicio * (1 - avance);
-    if (avance < 1 && audio.volume > 0.01) requestAnimationFrame(paso);
-    else audio.pause();
-  };
-  requestAnimationFrame(paso);
-}
-
-/* la entrada pide la marcha al tocar las puertas */
-function alPedirMarcha() {
-  const marcha = marchaRef.value;
-  if (!marcha || !marcha.paused) return;
-  actual = "marcha";
-  marcha.volume = VOLUMEN_MARCHA;
-  reproducir(marcha);
-}
-
-/* "Abrir invitación": cambia a la canción de los novios */
+/* La entrada pide la música al tocar "Abrir invitación" */
 function alPedirMusica() {
-  if (actual === "cancion" && !audioRef.value?.paused) return;
-  desvanecer(marchaRef.value);
-  actual = "cancion";
-  setTimeout(() => reproducir(audioRef.value), 600);
+  if (audioRef.value?.paused) alternar();
 }
-
-onMounted(() => {
-  window.addEventListener("invitacion:marcha", alPedirMarcha);
-  window.addEventListener("invitacion:musica", alPedirMusica);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener("invitacion:marcha", alPedirMarcha);
-  window.removeEventListener("invitacion:musica", alPedirMusica);
-});
+onMounted(() => window.addEventListener("invitacion:musica", alPedirMusica));
+onBeforeUnmount(() => window.removeEventListener("invitacion:musica", alPedirMusica));
 
 async function alternar() {
-  const audio = pista();
+  const audio = audioRef.value;
   if (!audio) return;
   if (audio.paused) {
-    await reproducir(audio);
+    try {
+      await audio.play();
+      sonando.value = true;
+    } catch (error) {
+      sonando.value = false;
+      console.error("No se pudo reproducir el audio.", error);
+    }
   } else {
     audio.pause();
     sonando.value = false;

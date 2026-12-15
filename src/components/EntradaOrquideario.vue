@@ -87,8 +87,6 @@ onBeforeUnmount(() => document.documentElement.classList.remove("con-entrada"));
 function abrir() {
   abierta.value = true;
   navigator.vibrate?.(25);
-  // el toque del invitado permite arrancar el sonido: suena la marcha nupcial mientras se abren las puertas
-  window.dispatchEvent(new CustomEvent("invitacion:marcha"));
 }
 
 function entrar() {

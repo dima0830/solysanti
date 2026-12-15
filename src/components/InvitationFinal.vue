@@ -9,7 +9,6 @@
       </p>
       <span class="filete" aria-hidden="true"></span>
       <p class="los-esperamos">¡Los esperamos!</p>
-      <p class="credito">Marcha nupcial: «Bridal Chorus» de Wagner, interpretada por Kevin MacLeod (incompetech.com), licencia CC BY 2.0.</p>
     </div>
 
     <!-- orquídeas creciendo desde el borde inferior: cierran la invitación -->
@@ -18,15 +17,6 @@
 </template>
 
 <style scoped>
-.credito {
-  max-width: 280px;
-  margin: 28px auto 0;
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: #efe8d6;
-  opacity: 0.55;
-}
-
 .mono-final {
   width: 96px;
   height: 96px;
