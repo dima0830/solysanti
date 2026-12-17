@@ -20,10 +20,9 @@
             <img class="foto" :src="abiertoUrl" alt="" />
             <img class="foto cerrada" :src="cerradoUrl" alt="" />
 
-            <!-- letrero marfil colgado de la reja, con el monograma y el nombre -->
+            <!-- letrero marfil colgado de la reja, solo con el logo de los novios en verde oliva -->
             <div class="letrero" aria-hidden="true">
               <span class="monograma mono-letrero"></span>
-              <p class="letrero-nombre" :style="{ fontSize: tamanoNombre }">{{ invitado.nombre || "Bienvenidos" }}</p>
             </div>
             <img class="mono-cinta" :src="monoUrl" alt="" />
           </div>
@@ -36,16 +35,22 @@
 
         <!-- rótulo arriba: quién invita -->
         <p class="arriba" aria-hidden="true">
-          <span>{{ invitado.nombre ? "Una invitación especial de" : "Bienvenidos a la boda de" }}</span>
-          <strong>{{ NOVIOS }}</strong>
+          <span>Una invitación especial de</span>
+          <span class="adorno"><img :src="orquideaUrl" alt="" /></span>
+          <strong>{{ NOVIOS_CORTO }}</strong>
         </p>
 
         <button v-if="!abierta" type="button" class="toque" aria-label="Abrir la reja" @click="abrir"></button>
         <p class="pista" aria-hidden="true">Toca para entrar</p>
 
         <div class="bienvenida">
-          <p class="antes">{{ invitado.nombre ? "Bienvenidos a nuestra boda" : "Bienvenidos a la boda de" }}</p>
-          <p class="nombre">{{ invitado.nombre || NOVIOS }}</p>
+          <p class="antes">Bienvenidos a nuestra boda</p>
+          <p class="nombre">{{ NOVIOS_CORTO }}</p>
+          <!-- el invitado también es protagonista: su nombre grande y los pases debajo -->
+          <template v-if="invitado.nombre">
+            <span class="separador" aria-hidden="true"></span>
+            <p class="invitado">{{ invitado.nombre }}</p>
+          </template>
           <p v-if="invitado.pases" class="pases">{{ textoPases }}</p>
           <div class="acciones">
             <button type="button" class="boton principal" @click="entrar">Abrir invitación</button>
@@ -66,10 +71,13 @@ import abiertoUrl from "@/assets/images/arco-abierto.webp";
 import arbolUrl from "@/assets/images/arbol.webp";
 import monoUrl from "@/assets/images/arco-mono.png";
 import monogramaUrl from "@/assets/images/monograma.png";
+import orquideaUrl from "@/assets/images/orquidea-dibujo.png";
 import { invitado } from "@/invitado";
 import { boda } from "@/datos";
 
 const NOVIOS = `${boda.novia} & ${boda.novio}`;
+/* así lo pidieron los novios en la entrada */
+const NOVIOS_CORTO = "Sol & Santi";
 const FECHA = `${boda.diaSemana} ${boda.dia} de ${boda.mes.toLowerCase()} de ${boda.anio}`;
 const LUGAR = `${boda.lugar} · ${boda.lugarDetalle.split(",")[0]}`;
 
@@ -85,11 +93,6 @@ const textoPases = computed(() =>
   invitado.pases === 1 ? "Reservamos 1 lugar para ti" : `Reservamos ${invitado.pases} lugares para ustedes`,
 );
 
-/* el nombre se achica si es largo, para que quepa en el letrero */
-const tamanoNombre = computed(() => {
-  const largo = (invitado.nombre || "Bienvenidos").length;
-  return `${Math.min(2.9, (2.6 * 13) / Math.max(largo, 1))}cqw`;
-});
 
 onMounted(() => document.documentElement.classList.add("con-entrada"));
 onBeforeUnmount(() => document.documentElement.classList.remove("con-entrada"));
@@ -190,13 +193,8 @@ async function dibujarRecuerdo(): Promise<HTMLCanvasElement> {
   c.fillRect(lx, ly, la, lh);
   c.shadowColor = "transparent";
   c.drawImage(cinta, MONO.x * A, MONO.y * H, MONO.ancho * A, MONO.alto * H);
-  const lado = la * 0.42;
-  c.drawImage(monogramaColor(mono, Math.round(lado), "#4f5229"), lx + (la - lado) / 2, ly + lh * 0.26, lado, lado);
-  c.textAlign = "center";
-  c.fillStyle = "#3f3a2e";
-  const nombre = invitado.nombre || "Bienvenidos";
-  c.font = `${ajustarTamano(c, nombre, la * 0.2, la * 0.86)}px "Great Vibes"`;
-  c.fillText(nombre, lx + la / 2, ly + lh * 0.84);
+  const lado = la * 0.7;
+  c.drawImage(monogramaColor(mono, Math.round(lado), "#4f5229"), lx + (la - lado) / 2, ly + lh * 0.56 - lado / 2, lado, lado);
   c.restore();
 
   // franja marfil abajo con los datos de la boda
@@ -233,11 +231,6 @@ function espaciado(c: CanvasRenderingContext2D, texto: string, x: number, y: num
   c.textAlign = "center";
 }
 
-function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: number, max: number) {
-  c.font = `${tamano}px "Great Vibes"`;
-  const ancho = c.measureText(texto).width;
-  return ancho > max ? Math.floor((tamano * max) / ancho) : Math.floor(tamano);
-}
 </script>
 
 <style scoped>
@@ -282,14 +275,14 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   position: absolute;
   inset: 0;
   transform-origin: 48.5% 69%;
-  scale: 1.2;
+  scale: 1;
   transition:
     scale 2.8s cubic-bezier(0.55, 0, 0.35, 1) 1.1s,
     opacity 1.3s ease-in-out 2.5s;
 }
 
 .abierta .escena {
-  scale: 3.2;
+  scale: 3.6;
   opacity: 0;
 }
 
@@ -376,34 +369,11 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   opacity: 0;
 }
 
+/* solo el logo de los novios, en verde oliva */
 .mono-letrero {
-  width: 6.4cqw;
-  height: 6.4cqw;
-  background: #4f5229;
-}
-
-.letrero-nombre {
-  margin: 0;
-  font-family: var(--fuente-cursiva);
-  line-height: 1.05;
-  color: #3a3529;
-  white-space: nowrap;
-}
-
-/* rótulo de arriba, con una sombra suave detrás para leerlo sobre las flores */
-.escenario::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 26%;
-  background: linear-gradient(rgba(45, 38, 20, 0.45), rgba(45, 38, 20, 0));
-  pointer-events: none;
-  transition: opacity 0.5s ease;
-}
-
-.abierta::before {
-  opacity: 0;
+  width: 11cqw;
+  height: 11cqw;
+  background: var(--verde);
 }
 
 .arriba {
@@ -418,8 +388,9 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   align-items: center;
   gap: 2px;
   text-align: center;
-  color: #fffaf0;
-  text-shadow: 0 1px 12px rgba(40, 32, 15, 0.55);
+  /* verde oliva, como lo pidieron los novios (el cielo es claro: no necesita sombra) */
+  color: var(--verde);
+  text-shadow: 0 0 14px rgba(255, 252, 244, 0.7);
   transition: opacity 0.5s ease;
 }
 
@@ -429,8 +400,31 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   text-transform: uppercase;
 }
 
+/* la orquídea dibujada entre dos líneas finas */
+.arriba .adorno {
+  display: flex;
+  align-items: center;
+  gap: 3.5cqw;
+  margin-top: 0.8cqw;
+}
+
+.arriba .adorno::before,
+.arriba .adorno::after {
+  content: "";
+  width: 14cqw;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.arriba .adorno img {
+  width: 9cqw;
+  height: auto;
+}
+
 .arriba strong {
-  font: 400 11cqw/1.1 var(--fuente-cursiva);
+  margin-top: -1cqw;
+  font: 400 13.5cqw/1.1 var(--fuente-cursiva);
 }
 
 .abierta .arriba {
@@ -451,17 +445,21 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 5%;
+  bottom: 9%;
   translate: -50% 0;
   margin: 0;
-  padding: 9px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 3.4cqw 9cqw;
+  border: 1px solid var(--oro);
   border-radius: 999px;
-  background: rgba(253, 251, 247, 0.85);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  font: 500 3.3cqw var(--fuente-mayus);
+  background: rgba(250, 246, 236, 0.94);
+  box-shadow: 0 8px 22px -10px rgba(40, 32, 15, 0.45);
+  font: 500 3.6cqw var(--fuente-mayus);
   letter-spacing: 0.2em;
-  color: var(--titulo);
+  color: var(--verde-oscuro);
   white-space: nowrap;
   animation: latir 2.2s ease-in-out infinite;
   transition: opacity 0.3s;
@@ -474,7 +472,7 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
 
 @keyframes latir {
   50% {
-    opacity: 0.55;
+    opacity: 0.72;
   }
 }
 
@@ -503,18 +501,35 @@ function ajustarTamano(c: CanvasRenderingContext2D, texto: string, tamano: numbe
   font: 500 3.3cqw var(--fuente-mayus);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--oro);
+  color: var(--verde-oscuro);
 }
 
 .bienvenida .nombre {
-  margin: 2% 0 1%;
-  font: 12cqw/1.1 var(--fuente-cursiva);
-  color: var(--titulo);
+  margin: 1.5% 0 0;
+  font: 11.5cqw/1.1 var(--fuente-cursiva);
+  color: var(--verde);
+}
+
+/* línea fina dorada entre los novios y el invitado */
+.separador {
+  display: block;
+  width: 22cqw;
+  height: 1px;
+  margin: 3cqw auto 2.6cqw;
+  background: linear-gradient(90deg, transparent, var(--oro), transparent);
+}
+
+.bienvenida .invitado {
+  margin: 0;
+  font: 600 7.4cqw/1.15 var(--fuente-texto);
+  text-wrap: balance;
+  letter-spacing: 0.01em;
+  color: var(--verde-oscuro);
 }
 
 .bienvenida .pases {
-  margin: 0;
-  font: italic 500 4.6cqw var(--fuente-texto);
+  margin: 1.2cqw 0 0;
+  font: italic 500 4.4cqw var(--fuente-texto);
   color: #8a6d3b;
 }
 

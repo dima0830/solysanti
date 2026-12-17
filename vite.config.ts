@@ -5,8 +5,8 @@ import tailwindcss from "@tailwindcss/vite";
 import Components from "unplugin-vue-components/vite";
 
 export default defineConfig({
-  // publicada en https://dima0830.github.io/solysanti/
-  base: "/solysanti/",
+  // publicada en https://solysantinoscasamos.innube.online (dominio propio)
+  base: "/",
   plugins: [
     vue(),
     tailwindcss(),

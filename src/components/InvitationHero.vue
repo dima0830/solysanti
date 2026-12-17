@@ -17,11 +17,12 @@
       </h1>
       <span class="filete" aria-hidden="true"></span>
       <p class="dia-boda">¡Nuestra Boda!</p>
-      <p class="fecha">Te elijo hoy y por el resto de mi vida</p>
-    </div>
+      <p class="fecha">
+        Nos elegimos hoy, mañana y cada día que Dios nos regale. Que la vida nos alcance para envejecer juntos.
+      </p>
 
-
-    <a href="#fecha" class="indicador-scroll" aria-label="Desliza hacia abajo">
+      <!-- dentro del bloque: así nunca se monta sobre la frase -->
+      <a href="#fecha" class="indicador-scroll" aria-label="Desliza hacia abajo">
       <span class="texto-desliza">DESLIZA ABAJO</span>
       <svg
         class="flecha-saltarina"
@@ -39,6 +40,7 @@
         <path d="M12 5v14M19 12l-7 7-7-7" />
       </svg>
     </a>
+    </div>
   </section>
 </template>
 
@@ -97,7 +99,7 @@
   width: 100%;
   max-width: 760px;
   /* deja sitio arriba para las rosas y abajo para el divisor y el indicador */
-  padding: 110px 16px 120px;
+  padding: 100px 16px 96px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -176,7 +178,7 @@
 }
 
 .dia-boda {
-  margin: 12px 0 0;
+  margin: 20px 0 0;
   font-family: "Cormorant Garamond", serif;
   font-size: 1.8rem;
   font-weight: 500;
@@ -187,7 +189,9 @@
 }
 
 .fecha {
-  margin: 10px 0 0;
+  max-width: 310px;
+  margin: 12px 0 0;
+  line-height: 1.35;
   font-family: "Cormorant Garamond", serif;
   font-size: 1.05rem;
   font-style: italic;
@@ -199,12 +203,9 @@
 }
 
 .indicador-scroll {
-  position: absolute;
-  bottom: 104px;
-  left: 0;
-  right: 0;
+  position: relative;
   width: fit-content;
-  margin: 0 auto;
+  margin: 26px auto 0;
   z-index: 3;
   display: flex;
   flex-direction: column;

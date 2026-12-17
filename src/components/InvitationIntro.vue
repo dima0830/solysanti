@@ -1,358 +1,187 @@
 <template>
-  <!-- VER LA FECHA: tres círculos para raspar con el dedo (o el ratón) -->
+  <!--
+    LA FECHA EN UN CALENDARIO (pedido de los novios, en lugar de los círculos para raspar):
+    el mes de la boda con un corazón dibujado a mano alrededor del día.
+  -->
   <section id="fecha" class="fecha-section panel">
-
     <div v-revelar class="seccion contenido">
-      <h2 class="titulo-seccion">Ver la fecha</h2>
-      <p class="antetitulo">{{ todosDescubiertos ? "¡Guarda la fecha!" : "Rasca los tres círculos para descubrir la fecha" }}</p>
+      <h2 class="titulo-seccion">Guarda la fecha</h2>
 
-      <div class="circulos">
-        <div
-          v-for="(item, i) in partes"
-          :key="item.etiqueta"
-          class="circulo"
-          :class="['c' + i, { descubierto: descubiertos[i] }]"
-        >
-          <div class="valor">
-            <span class="numero" :class="{ largo: item.valor.length > 4 }">{{ item.valor }}</span>
-            <span class="etiqueta">{{ item.etiqueta }}</span>
-          </div>
-          <canvas
-            v-if="!retirados[i]"
-            :ref="(el) => (lienzos[i] = el as HTMLCanvasElement | null)"
-            class="rasca"
-            role="button"
-            tabindex="0"
-            :aria-label="`Raspar para descubrir el ${item.etiqueta.toLowerCase()}`"
-            @pointerdown="empezar(i, $event)"
-            @pointermove="mover(i, $event)"
-            @pointerup="terminar(i)"
-            @pointercancel="terminar(i)"
-            @keydown.enter.prevent="descubrir(i)"
-            @keydown.space.prevent="descubrir(i)"
-          ></canvas>
+      <div class="filete" aria-hidden="true"><span></span></div>
+
+      <div ref="calendario" class="calendario" :class="{ visto }">
+        <p class="mes">{{ nombreMes }}</p>
+        <div class="grilla" :aria-label="`${nombreMes} ${anio}`">
+          <span v-for="(d, i) in DIAS" :key="'d' + i" class="dia-semana" aria-hidden="true">{{ d }}</span>
+          <span v-for="n in hueco" :key="'h' + n" aria-hidden="true"></span>
+          <span
+            v-for="n in diasDelMes"
+            :key="n"
+            class="dia"
+            :class="{ boda: n === diaBoda }"
+            :aria-label="n === diaBoda ? `${n}, día de la boda` : undefined"
+          >
+            <svg v-if="n === diaBoda" class="corazon" viewBox="0 0 64 58" aria-hidden="true">
+              <path
+                d="M32 54 C 20 45, 4 34, 4 19 C 4 9, 11 3, 19 3 C 25.5 3, 30 7.5, 32 13 C 34 7.5, 38.5 3, 45 3 C 53 3, 60 9, 60 19 C 60 34, 44 45, 32 54"
+                pathLength="1"
+              />
+            </svg>
+            <span class="numero">{{ n }}</span>
+          </span>
         </div>
-      </div>
-
-      <!-- Confeti al descubrir los tres -->
-      <div v-if="todosDescubiertos" class="confeti" aria-hidden="true">
-        <span v-for="p in confeti" :key="p.id" class="pieza" :style="p.estilo"></span>
+        <p class="pie">{{ boda.diaSemana }} {{ diaBoda }} de {{ nombreMes.toLowerCase() }} de {{ anio }}</p>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
-import monogramaUrl from "@/assets/images/monograma.png";
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { boda } from "@/datos";
 
-const partes = [
-  { valor: "12", etiqueta: "Día" },
-  { valor: "Marzo", etiqueta: "Mes" },
-  { valor: "2027", etiqueta: "Año" },
-];
+/* la semana empieza el domingo, como en la referencia de los novios */
+const DIAS = ["D", "L", "M", "M", "J", "V", "S"];
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-const PORCENTAJE_PARA_DESCUBRIR = 0.45;
-const RADIO_PINCEL = 15;
+const [anio, mes, diaBoda] = boda.fechaISO.slice(0, 10).split("-").map(Number);
+const nombreMes = MESES[mes - 1];
+const hueco = new Date(anio, mes - 1, 1).getDay();
+const diasDelMes = new Date(anio, mes, 0).getDate();
 
-const lienzos: (HTMLCanvasElement | null)[] = [];
-const descubiertos = reactive([false, false, false]);
-const retirados = reactive([false, false, false]);
-const todosDescubiertos = computed(() => descubiertos.every(Boolean));
+/* el corazón se dibuja cuando el calendario aparece en pantalla */
+const calendario = ref<HTMLElement | null>(null);
+const visto = ref(false);
+let observador: IntersectionObserver | null = null;
 
-const rascando = ref<number | null>(null);
-const ultimoPunto: ({ x: number; y: number } | null)[] = [null, null, null];
-
-/* Piezas de confeti dorado y verde con posición y retardo al azar */
-// los colores del dress code de la boda
-const colores = ["#e0a3a1", "#9a5b2e", "#b58aae", "#f2d98c", "#cf6a46", "#4f5229", "#c9a45c"];
-const confeti = Array.from({ length: 46 }, (_, id) => ({
-  id,
-  estilo: {
-    left: `${Math.random() * 100}%`,
-    background: colores[id % colores.length],
-    animationDelay: `${Math.random() * 0.6}s`,
-    animationDuration: `${2.2 + Math.random() * 1.6}s`,
-    "--giro": `${Math.random() * 720 - 360}deg`,
-    "--deriva": `${Math.random() * 80 - 40}px`,
-    width: `${5 + Math.random() * 5}px`,
-    height: `${8 + Math.random() * 6}px`,
-  },
-}));
-
-/* monograma S&S (PNG blanco con transparencia), se carga una vez */
-const monograma = new Image();
-monograma.src = monogramaUrl;
-
-/* CÍRCULO MARFIL sólido con filete y monograma dorados: es la capa que se raspa */
-function pintarCapa(lienzo: HTMLCanvasElement) {
-  const tam = lienzo.clientWidth;
-  const dpr = window.devicePixelRatio || 1;
-  lienzo.width = tam * dpr;
-  lienzo.height = tam * dpr;
-  const ctx = lienzo.getContext("2d");
-  if (!ctx) return;
-  ctx.scale(dpr, dpr);
-  const c = tam / 2;
-  const R = tam / 2;
-
-  // CÍRCULO marfil de color sólido, plano (sin brillo ni volumen)
-  ctx.beginPath();
-  ctx.arc(c, c, R, 0, Math.PI * 2);
-  ctx.fillStyle = "#ebe1cc";
-  ctx.fill();
-
-  // filete dorado fino por dentro del borde
-  const filete = ctx.createLinearGradient(0, 0, tam, tam);
-  filete.addColorStop(0, "#e2c991");
-  filete.addColorStop(0.5, "#b08d52");
-  filete.addColorStop(1, "#dcc28a");
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = filete;
-  ctx.beginPath();
-  ctx.arc(c, c, R * 0.84, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // monograma dorado en relieve, un poco girado en cada sello
-  if (monograma.complete && monograma.naturalWidth) {
-    const lado = R * 1.0;
-    const oro = document.createElement("canvas");
-    oro.width = oro.height = Math.round(lado * dpr);
-    const o = oro.getContext("2d")!;
-    o.drawImage(monograma, 0, 0, oro.width, oro.height);
-    o.globalCompositeOperation = "source-in";
-    const g = o.createLinearGradient(0, 0, oro.width, oro.height);
-    g.addColorStop(0, "#d9b874");
-    g.addColorStop(0.5, "#a8864f");
-    g.addColorStop(1, "#caa465");
-    o.fillStyle = g;
-    o.fillRect(0, 0, oro.width, oro.height);
-    ctx.save();
-    ctx.translate(c, c);
-    ctx.shadowColor = "rgba(20, 20, 5, 0.55)";
-    ctx.shadowOffsetY = 1;
-    ctx.shadowBlur = 1.5;
-    ctx.drawImage(oro, -lado / 2, -lado / 2, lado, lado);
-    ctx.restore();
-  }
-}
-
-function puntoEn(lienzo: HTMLCanvasElement, e: PointerEvent) {
-  const r = lienzo.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-}
-
-function rascar(i: number, p: { x: number; y: number }) {
-  const ctx = lienzos[i]?.getContext("2d");
-  if (!ctx) return;
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.lineCap = "round";
-  ctx.lineWidth = RADIO_PINCEL * 2;
-  const desde = ultimoPunto[i] ?? p;
-  ctx.beginPath();
-  ctx.moveTo(desde.x, desde.y);
-  ctx.lineTo(p.x, p.y);
-  ctx.stroke();
-  ultimoPunto[i] = p;
-}
-
-function porcentajeRascado(lienzo: HTMLCanvasElement) {
-  const ctx = lienzo.getContext("2d");
-  if (!ctx) return 0;
-  const { data } = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
-  const centro = lienzo.width / 2;
-  let total = 0;
-  let borrado = 0;
-  // muestrea un píxel de cada 6, solo dentro del círculo
-  for (let y = 0; y < lienzo.height; y += 6) {
-    for (let x = 0; x < lienzo.width; x += 6) {
-      if ((x - centro) ** 2 + (y - centro) ** 2 > centro ** 2) continue;
-      total++;
-      if (data[(y * lienzo.width + x) * 4 + 3] < 128) borrado++;
-    }
-  }
-  return total ? borrado / total : 0;
-}
-
-function empezar(i: number, e: PointerEvent) {
-  if (descubiertos[i]) return;
-  const lienzo = lienzos[i];
-  if (!lienzo) return;
-  lienzo.setPointerCapture(e.pointerId);
-  rascando.value = i;
-  ultimoPunto[i] = null;
-  rascar(i, puntoEn(lienzo, e));
-}
-
-function mover(i: number, e: PointerEvent) {
-  const lienzo = lienzos[i];
-  if (rascando.value !== i || !lienzo) return;
-  rascar(i, puntoEn(lienzo, e));
-}
-
-function terminar(i: number) {
-  if (rascando.value !== i) return;
-  rascando.value = null;
-  ultimoPunto[i] = null;
-  const lienzo = lienzos[i];
-  if (lienzo && porcentajeRascado(lienzo) >= PORCENTAJE_PARA_DESCUBRIR) descubrir(i);
-}
-
-function descubrir(i: number) {
-  if (descubiertos[i]) return;
-  descubiertos[i] = true;
-  // se desvanece lo que queda de la capa y luego se quita
-  setTimeout(() => (retirados[i] = true), 600);
-}
-
-onMounted(async () => {
-  // espera a que cargue el monograma para estamparlo en los sellos
-  if (!monograma.complete) await new Promise((listo) => monograma.addEventListener("load", listo, { once: true }));
-  lienzos.forEach((l) => l && pintarCapa(l));
+onMounted(() => {
+  observador = new IntersectionObserver(
+    ([e]) => {
+      if (e.isIntersecting) {
+        visto.value = true;
+        observador?.disconnect();
+      }
+    },
+    { threshold: 0.5 },
+  );
+  if (calendario.value) observador.observe(calendario.value);
 });
+onBeforeUnmount(() => observador?.disconnect());
 </script>
 
 <style scoped>
-.fecha-section {
-  position: relative;
-  overflow: hidden;
-}
-
 .contenido {
   padding-top: 100px;
-  padding-bottom: 28px;
+  padding-bottom: 34px;
 }
 
-.circulos {
-  display: grid;
-  grid-template-columns: repeat(2, 108px);
-  justify-content: center;
-  gap: 14px 22px;
-  margin-top: 10px;
-}
-
-/* el tercero, centrado debajo de los dos primeros (como en el video) */
-.circulo.c2 {
-  grid-column: 1 / -1;
-  justify-self: center;
-}
-
-.circulo {
+/* línea fina con un punto al centro */
+.filete {
   position: relative;
-  width: 108px;
-  height: 108px;
-  border-radius: 50%;
-  background: var(--tarjeta);
-  /* plano: solo una línea fina dorada */
-  box-shadow: inset 0 0 0 1px var(--oro-claro);
+  width: min(86%, 320px);
+  height: 1px;
+  margin: 6px auto 26px;
+  background: linear-gradient(90deg, transparent, var(--titulo) 12%, var(--titulo) 88%, transparent);
+  opacity: 0.7;
 }
 
-/* sombra de la cera sobre el papel mientras el sello sigue puesto */
-.circulo:not(.descubierto) {
-  background: transparent;
-  box-shadow: none;
-}
-
-/* círculo plano: sin sombra */
-
-.valor {
+.filete span {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--crema);
 }
 
-.numero {
-  font-family: var(--fuente-titulo);
-  font-size: 2.1rem;
-  font-weight: 500;
-  line-height: 1;
+.filete span::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: var(--titulo);
+}
+
+.calendario {
+  width: min(92%, 340px);
+  margin: 0 auto;
   color: var(--titulo);
 }
 
-.numero.largo {
-  font-size: 1.25rem;
-}
-
-.etiqueta {
-  margin-top: 4px;
-  font-family: var(--fuente-mayus);
-  font-size: 0.6rem;
-  letter-spacing: 2px;
+.mes {
+  margin: 0 0 18px;
+  font: 500 1.15rem var(--fuente-mayus);
+  letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--oro);
+  text-indent: 0.32em;
 }
 
-.descubierto .numero {
-  animation: latido 0.6s ease;
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 14px;
+  justify-items: center;
+  align-items: center;
 }
 
-.rasca {
+.dia-semana {
+  margin-bottom: 4px;
+  font: 500 0.82rem var(--fuente-mayus);
+  letter-spacing: 0.08em;
+  color: #6f6656;
+}
+
+.dia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  font: 400 1.18rem var(--fuente-texto);
+}
+
+.dia.boda .numero {
+  position: relative;
+  font-weight: 600;
+  color: var(--verde-oscuro);
+}
+
+/* corazón a mano alzada alrededor del día: se dibuja con el trazo */
+.corazon {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  /* el dedo raspa en vez de desplazar la página */
-  touch-action: none;
-  transition: opacity 0.6s ease;
+  left: 50%;
+  top: 54%;
+  width: 2.75em;
+  translate: -50% -50%;
+  overflow: visible;
 }
 
-.rasca:active {
-  cursor: grabbing;
+.corazon path {
+  fill: none;
+  stroke: var(--titulo);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(0.55, 0, 0.3, 1) 0.4s;
 }
 
-.rasca:focus-visible {
-  outline: 2px solid var(--verde);
-  outline-offset: 3px;
+.visto .corazon path {
+  stroke-dashoffset: 0;
 }
 
-.descubierto .rasca {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* CONFETI */
-.confeti {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.pieza {
-  position: absolute;
-  top: -12px;
-  border-radius: 2px;
-  opacity: 0;
-  animation: caer linear forwards;
-}
-
-@keyframes caer {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--deriva), 440px) rotate(var(--giro));
-  }
-}
-
-@keyframes latido {
-  50% {
-    transform: scale(1.15);
-  }
+.pie {
+  margin: 26px 0 0;
+  font: italic 400 1.15rem var(--fuente-texto);
+  color: #6f6656;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .confeti {
-    display: none;
+  .corazon path {
+    transition: none;
+    stroke-dashoffset: 0;
   }
 }
 </style>

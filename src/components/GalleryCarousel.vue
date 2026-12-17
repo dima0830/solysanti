@@ -2,10 +2,9 @@
   <div v-if="images.length" class="carrusel" aria-roledescription="carrusel" aria-label="Fotos">
     <!-- Pista deslizable: se puede arrastrar con el dedo; las flechas y puntos la mueven -->
     <div ref="pistaRef" class="pista" @scroll.passive="alDesplazar">
+      <!-- todas las fotos son verticales 3:4, recortadas a mano para no cortar a los novios -->
       <figure v-for="(image, i) in images" :key="i" class="foto" :aria-hidden="i !== actual">
-        <!-- la misma foto, difuminada, rellena el marco; encima va COMPLETA (nunca se corta a nadie) -->
-        <img :src="image.src" alt="" class="relleno" loading="lazy" aria-hidden="true" />
-        <img :src="image.src" :alt="image.alt" class="completa" loading="lazy" />
+        <span class="marco"><img :src="image.src" :alt="image.alt" loading="lazy" /></span>
       </figure>
     </div>
 
@@ -89,10 +88,8 @@ onBeforeUnmount(() => {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  border: 8px solid var(--tarjeta);
-  border-radius: 4px;
-  background: var(--tarjeta);
-  box-shadow: 0 16px 32px -16px rgba(60, 50, 30, 0.45);
+  /* aire abajo para que no se corte la sombra del marco */
+  padding: 4px 0 30px;
 }
 
 .pista::-webkit-scrollbar {
@@ -100,36 +97,31 @@ onBeforeUnmount(() => {
 }
 
 .foto {
-  position: relative;
-  overflow: hidden;
   flex: 0 0 100%;
   margin: 0;
-  aspect-ratio: 275 / 348;
   scroll-snap-align: center;
-  background: #e9e3d8;
 }
 
-.foto img {
-  position: absolute;
-  inset: 0;
+.marco {
   display: block;
   width: 100%;
-  height: 100%;
+  border: 8px solid var(--tarjeta);
+  border-radius: 4px;
+  background: var(--tarjeta);
+  box-shadow: 0 12px 22px -12px rgba(60, 50, 30, 0.4);
 }
 
-.foto .relleno {
+.marco img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
-  filter: blur(18px) brightness(0.92);
-  scale: 1.15;
-}
-
-.foto .completa {
-  object-fit: contain;
 }
 
 .flecha {
   position: absolute;
-  top: calc(50% - 14px);
+  top: calc(50% - 22px);
   display: grid;
   place-items: center;
   width: 32px;
