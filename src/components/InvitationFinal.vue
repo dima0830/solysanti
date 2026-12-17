@@ -4,7 +4,7 @@
       <span class="monograma mono-final" aria-hidden="true"></span>
       <!-- el versículo que eligieron los novios para cerrar -->
       <blockquote class="versiculo">
-        <p>A donde tú fueres, iré yo,<br />y dondequiera que vivieres,<br />viviré.</p>
+        <p>A donde tú fueres, iré yo,<br />y donde quiera que vivieres,<br />viviré.</p>
         <span class="filete" aria-hidden="true"></span>
         <cite>Rut 1:16</cite>
       </blockquote>
