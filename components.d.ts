@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     CountdownTimer: typeof import('./src/components/CountdownTimer.vue')['default']
     DressCodeSection: typeof import('./src/components/DressCodeSection.vue')['default']
+    EntradaArco: typeof import('./src/components/EntradaArco.vue')['default']
     EntradaOrquideario: typeof import('./src/components/EntradaOrquideario.vue')['default']
     GalleryCarousel: typeof import('./src/components/GalleryCarousel.vue')['default']
     GuirnaldaFlores: typeof import('./src/components/GuirnaldaFlores.vue')['default']

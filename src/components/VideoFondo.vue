@@ -3,7 +3,9 @@
     VIDEO DE FONDO: queda fijo detrás de toda la invitación mientras las
     secciones crema pasan por encima. Se ve en la portada, alrededor de la
     tarjeta de Celebración y entre las tarjetas de "Ver más".
-    Archivo: src/assets/videos/video-fondo.mp4
+    Archivos (los dos del mismo recorte 608×1080 del video de los novios):
+    - video-fondo-hevc.mp4: HEVC, el formato nativo del iPhone (misma calidad, menos peso)
+    - video-fondo.mp4: H.264, para los celulares que no reproducen HEVC (Android)
 
     Notas para iPhone (Safari):
     - El video tiene que estar VISIBLE para que se reproduzca solo: no se oculta
@@ -37,7 +39,8 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import videoUrl from "@/assets/videos/video-fondo.mp4";
+import videoH264Url from "@/assets/videos/video-fondo.mp4";
+import videoHevcUrl from "@/assets/videos/video-fondo-hevc.mp4";
 import posterUrl from "@/assets/images/video-fondo-poster.webp";
 
 /*
@@ -46,6 +49,11 @@ import posterUrl from "@/assets/images/video-fondo-poster.webp";
 */
 const VIDEO_INICIO = 0;
 const VIDEO_FIN: number | null = null;
+
+/* cada celular descarga solo la versión que sabe reproducir */
+const videoUrl = document.createElement("video").canPlayType('video/mp4; codecs="hvc1"')
+  ? videoHevcUrl
+  : videoH264Url;
 
 const videoRef = ref<HTMLVideoElement | null>(null);
 const fallo = ref(false);

@@ -20,8 +20,8 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-// canción del video de la preboda de los novios (48 s, se repite)
-import cancionUrl from "@/assets/audio/cancion-sol-santi.mp3";
+// canción escogida por los novios: "A Thousand Years" (versión en español) de Kevin Karla & LaBanda
+import cancionUrl from "@/assets/audio/a-thousand-years.mp3";
 
 const audioRef = ref<HTMLAudioElement | null>(null);
 const sonando = ref(false);

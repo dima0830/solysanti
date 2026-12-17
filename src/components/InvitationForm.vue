@@ -2,6 +2,7 @@
   <section id="confirmar" v-revelar class="seccion confirmacion panel">
     <h2 class="titulo-seccion">Confirmación</h2>
     <p class="texto-seccion">¿Nos acompañas en este día tan especial?</p>
+    <p class="texto-seccion fecha-limite">Por favor confirma antes del <strong>{{ boda.confirmarAntes }}</strong>.</p>
 
     <!-- Ícono de línea: lista con vistos -->
     <div class="icono-linea icono-grande"><IconoAcuarela nombre="pluma" /></div>
@@ -115,6 +116,7 @@ import { ref, computed } from "vue";
 import VentanaModal from "@/components/VentanaModal.vue";
 import { enviarFormulario } from "@/envio";
 import { invitado } from "@/invitado";
+import { boda } from "@/datos";
 
 // Los valores se guardan igual que antes en /api/rsvp
 const SI_ASISTE = "Acepto con mucho gusto";
@@ -205,6 +207,12 @@ async function confirmAttendance() {
 .un-pase {
   margin: 0;
   font-style: italic;
+}
+
+.fecha-limite {
+  margin-top: 4px;
+  font-style: italic;
+  color: var(--oro);
 }
 
 .confirmacion {

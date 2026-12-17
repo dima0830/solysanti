@@ -3,11 +3,6 @@
     <!-- degradado oscuro para leer los textos sobre el video de fondo -->
     <div class="velo" aria-hidden="true"></div>
 
-    <!-- pétalos que caen sobre el video -->
-    <div class="petalos" aria-hidden="true">
-      <span v-for="p in petalos" :key="p.id" class="petalo" :style="p.estilo"></span>
-    </div>
-
     <!-- rosas colgando desde el borde superior -->
     <GuirnaldaFlores tipo="arriba" />
 
@@ -47,21 +42,6 @@
   </section>
 </template>
 
-<script setup lang="ts">
-/* Pétalos con tamaño, posición y ritmo al azar */
-const petalos = Array.from({ length: 14 }, (_, id) => ({
-  id,
-  estilo: {
-    left: `${Math.random() * 100}%`,
-    width: `${8 + Math.random() * 8}px`,
-    animationDuration: `${9 + Math.random() * 8}s`,
-    animationDelay: `${-Math.random() * 15}s`,
-    "--deriva": `${Math.random() * 120 - 60}px`,
-    "--giro": `${Math.random() * 540 - 270}deg`,
-    opacity: 0.55 + Math.random() * 0.4,
-  },
-}));
-</script>
 
 <style scoped>
 /* monograma de los novios, dorado sobre el video */
@@ -109,34 +89,6 @@ const petalos = Array.from({ length: 14 }, (_, id) => ({
   background:
     radial-gradient(ellipse 70% 45% at 50% 55%, rgba(20, 16, 10, 0.35), rgba(20, 16, 10, 0) 70%),
     linear-gradient(180deg, rgba(20, 16, 10, 0.45) 0%, rgba(20, 16, 10, 0.1) 40%, rgba(20, 16, 10, 0.3) 100%);
-}
-
-/* PÉTALOS */
-.petalos {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.petalo {
-  position: absolute;
-  top: -20px;
-  aspect-ratio: 1 / 1.3;
-  border-radius: 80% 0 80% 0;
-  background: radial-gradient(circle at 30% 30%, #fffdf8, #efe4d2 70%, #e0cfb4);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  animation: caerPetalo linear infinite;
-}
-
-@keyframes caerPetalo {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  100% {
-    transform: translate(var(--deriva), 105vh) rotate(var(--giro));
-  }
 }
 
 .hero-contenido {

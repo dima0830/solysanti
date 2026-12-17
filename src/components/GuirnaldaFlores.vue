@@ -1,6 +1,6 @@
 <template>
   <!--
-    GUIRNALDA DE ROSAS
+    GUIRNALDA DE CARTUCHOS Y ORQUÍDEAS
     - divisor: va ENTRE dos secciones; no ocupa espacio y queda montada sobre la
       unión (mitad encima de cada una), así no se ve ninguna línea de corte.
     - arriba / abajo: pegada al borde superior o inferior de la sección que la
@@ -42,23 +42,27 @@ const imagenes = { divisor, arriba, abajo };
   height: 0;
 }
 
+/* centrada sobre la unión con transform (no con "translate": en Safari/iPhone,
+   "translate" junto con la animación se ignoraba y la guirnalda quedaba bajo la unión) */
 .divisor .flores {
   position: absolute;
   top: 0;
   left: 50%;
-  translate: -50% -50%;
-  animation: mecer 9s ease-in-out infinite;
+  transform: translate(-50%, -50%);
+  /* los cartuchos son más altos que las orquídeas: un poco más angosta para no tapar textos */
+  width: max(100%, 430px);
 }
 
 .borde {
   position: absolute;
   left: 50%;
   z-index: 3;
-  translate: -50% 0;
-  animation: mecer 10s ease-in-out infinite;
+  transform: translateX(-50%);
 }
 
+/* la de arriba ocupa justo el ancho: se ven completas las dos puntas que cuelgan */
 .borde.arriba {
+  width: 100%;
   top: -2px;
   transform-origin: 50% 0;
 }
@@ -66,25 +70,6 @@ const imagenes = { divisor, arriba, abajo };
 .borde.abajo {
   bottom: -2px;
   transform-origin: 50% 100%;
-  animation-direction: reverse;
 }
 
-/* se mecen muy suavemente, como movidas por la brisa */
-@keyframes mecer {
-  0%,
-  100% {
-    rotate: -0.4deg;
-    scale: 1;
-  }
-  50% {
-    rotate: 0.4deg;
-    scale: 1.025;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flores {
-    animation: none !important;
-  }
-}
 </style>

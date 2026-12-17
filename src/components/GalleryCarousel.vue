@@ -3,7 +3,9 @@
     <!-- Pista deslizable: se puede arrastrar con el dedo; las flechas y puntos la mueven -->
     <div ref="pistaRef" class="pista" @scroll.passive="alDesplazar">
       <figure v-for="(image, i) in images" :key="i" class="foto" :aria-hidden="i !== actual">
-        <img :src="image.src" :alt="image.alt" loading="lazy" />
+        <!-- la misma foto, difuminada, rellena el marco; encima va COMPLETA (nunca se corta a nadie) -->
+        <img :src="image.src" alt="" class="relleno" loading="lazy" aria-hidden="true" />
+        <img :src="image.src" :alt="image.alt" class="completa" loading="lazy" />
       </figure>
     </div>
 
@@ -98,6 +100,8 @@ onBeforeUnmount(() => {
 }
 
 .foto {
+  position: relative;
+  overflow: hidden;
   flex: 0 0 100%;
   margin: 0;
   aspect-ratio: 275 / 348;
@@ -106,10 +110,21 @@ onBeforeUnmount(() => {
 }
 
 .foto img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.foto .relleno {
   object-fit: cover;
+  filter: blur(18px) brightness(0.92);
+  scale: 1.15;
+}
+
+.foto .completa {
+  object-fit: contain;
 }
 
 .flecha {

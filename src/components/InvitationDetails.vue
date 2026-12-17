@@ -6,9 +6,9 @@
     </template>
 
     <ul class="lista">
-      <li>¡Por favor, sé puntual! Queremos compartir contigo cada momento.</li>
+      <li>¡Por favor, sé puntual! Te esperamos a las {{ boda.hora.replace("PM", "p. m.") }}.</li>
       <li>Queremos que disfrutes la fiesta al máximo: es una celebración solo para adultos.</li>
-      <li>Confirma tu asistencia lo antes posible para preparar todo con cariño.</li>
+      <li>Confirma tu asistencia antes del {{ boda.confirmarAntes }} para preparar todo con cariño.</li>
       <li>Respeta la paleta de colores del dress code: será parte de nuestros recuerdos.</li>
       <li>¡Olvídate de todo y a disfrutar!</li>
     </ul>
@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import TarjetaDetalle from "@/components/TarjetaDetalle.vue";
+import { boda } from "@/datos";
 </script>
 
 <style scoped>

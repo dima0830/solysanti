@@ -59,6 +59,27 @@ body {
   background: var(--crema);
 }
 
+/* Donde una sección crema se junta con el video bajo una guirnalda, su borde se
+   desvanece (en vez de un corte recto que se veía entre las hojas de los cartuchos) */
+.panel {
+  --funde-arriba: 0px;
+  --funde-abajo: 0px;
+}
+
+.divisor + .panel,
+.panel:has(+ .divisor) {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--funde-arriba), #000 calc(100% - var(--funde-abajo)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--funde-arriba), #000 calc(100% - var(--funde-abajo)), transparent);
+}
+
+.divisor + .panel {
+  --funde-arriba: 42px;
+}
+
+.panel:has(+ .divisor) {
+  --funde-abajo: 42px;
+}
+
 @media (min-width: 560px) {
   .invitation-shell {
     margin: 32px auto;

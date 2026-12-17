@@ -24,7 +24,7 @@
 
     <div class="grupo">
       <p class="quien">Mujeres</p>
-      <p class="prenda">Vestido largo</p>
+      <p class="prenda">Vestido largo<br /><small>liso, no estampado</small></p>
       <div class="muestras">
         <button
           v-for="c in mujeres"
@@ -146,12 +146,16 @@ const elegido = ref("");
   border-top: 1px solid var(--linea);
 }
 
+/* "Mujeres" / "Hombres": la misma letra del texto, sin cursiva ni negrilla, en tono claro */
 .quien {
   margin: 0;
-  font-family: var(--fuente-cursiva);
-  font-size: 2.3rem;
+  font-family: var(--fuente-texto);
+  font-size: 1.75rem;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.04em;
   line-height: 1.1;
-  color: var(--titulo);
+  color: #8f8068;
 }
 
 .prenda {

@@ -41,8 +41,8 @@
     <!-- Botón flotante de música -->
     <InvitationAudio />
 
-    <!-- Entrada personalizada: el orquideario con el nombre del invitado en el letrero -->
-    <EntradaOrquideario />
+    <!-- Entrada personalizada: el arco y el árbol de la hacienda, con el nombre del invitado en el letrero -->
+    <EntradaArco />
   </main>
 </template>
 
