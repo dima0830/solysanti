@@ -35,7 +35,13 @@ function bonito(texto: string): string {
 
 function leer() {
   // 1) enlace limpio: /familia-gomez
-  const ruta = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+  let ruta = location.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+  // el enlace viejo (dima0830.github.io/solysanti/?…) llega como /solysanti/?…: se ignora
+  // esa carpeta y se lee el "?" de siempre
+  if (ruta === "solysanti") {
+    ruta = "";
+    history.replaceState(null, "", "/" + location.search + location.hash);
+  }
   if (ruta) {
     let s = ruta;
     try {
@@ -46,7 +52,8 @@ function leer() {
     const enlace = aEnlace(s);
     const hallado = (lista as Invitado[]).find((i) => (i.enlace || aEnlace(i.nombre)) === enlace);
     if (hallado) return { nombre: limpiar(hallado.nombre), pases: hallado.pases > 0 ? hallado.pases : 0 };
-    return { nombre: limpiar(bonito(s)), pases: 0 };
+    // un enlace que no está en la lista: saludo general (nunca un nombre inventado)
+    return { nombre: "", pases: 0 };
   }
 
   // 2) enlaces con "?"
