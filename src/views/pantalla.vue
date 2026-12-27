@@ -147,12 +147,19 @@ let wakeLock: WakeLockSentinel | null = null;
 
 const photosById = computed(() => new Map(photos.value.map((p) => [p.id, p])));
 
+/* fotos que no cargaron: se dejan de lado y se reintentan a los 2 minutos (pudo ser la conexión) */
+const danadas = new Set<string>();
+
 /* carga la foto; devuelve su forma (ancho / alto) o 0 si está dañada */
 function preload(url: string) {
   return new Promise<number>((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img.naturalWidth / img.naturalHeight || 0);
-    img.onerror = () => resolve(0);
+    img.onerror = () => {
+      danadas.add(url);
+      setTimeout(() => danadas.delete(url), 120_000);
+      resolve(0);
+    };
     img.src = url;
   });
 }
@@ -260,15 +267,26 @@ async function nextFeatured() {
   if (!next) return;
   const nuevaForma = await preload(next.url);
   if (!nuevaForma) return; // foto dañada: se pasa a la siguiente
+  // si estaba en una miniatura, otra ocupa su lugar: la del centro no se repite a los lados
+  if (slots.value.some((s) => s?.id === next.id)) {
+    let suplente: Photo | null = null;
+    for (const p of shuffle(candidatas(next))) {
+      if (await preload(p.url)) {
+        suplente = p;
+        break;
+      }
+    }
+    slots.value = slots.value.map((s) => (s?.id === next.id ? suplente : s));
+  }
   forma.value = nuevaForma;
   featured.value = next;
   featuredIsFresh.value = fresh;
 }
 
 /* Para el muro: primero las de los invitados que no están a la vista; si no hay, las de la preboda */
-function candidatas() {
-  const aLaVista = new Set([...slots.value, featured.value].map((p) => p?.id));
-  const libres = (lista: Photo[]) => lista.filter((p) => !aLaVista.has(p.id));
+function candidatas(centro = featured.value) {
+  const aLaVista = new Set([...slots.value, centro].map((p) => p?.id));
+  const libres = (lista: Photo[]) => lista.filter((p) => !aLaVista.has(p.id) && !danadas.has(p.url));
   const invitados = libres(photos.value);
   return invitados.length ? invitados : libres(relleno.value);
 }
@@ -276,16 +294,18 @@ function candidatas() {
 async function fillEmptySlots() {
   const invitados = shuffle(photos.value);
   const cola = [...invitados, ...shuffle(relleno.value)].filter(
-    (p) => p.id !== featured.value?.id && !slots.value.some((s) => s?.id === p.id),
+    (p) => p.id !== featured.value?.id && !danadas.has(p.url) && !slots.value.some((s) => s?.id === p.id),
   );
   const vacios = slots.value.flatMap((s, i) => (s ? [] : [i]));
   const elegidas = cola.slice(0, vacios.length);
   const cargadas = await Promise.all(elegidas.map((p) => preload(p.url)));
   const copy = [...slots.value];
   elegidas.forEach((p, i) => {
-    if (cargadas[i] && !copy[vacios[i]!]) copy[vacios[i]!] = p;
+    if (cargadas[i] && p.id !== featured.value?.id && !copy[vacios[i]!]) copy[vacios[i]!] = p;
   });
   slots.value = copy;
+  // si alguna estaba dañada, otra toma su lugar
+  if (cargadas.includes(0)) await fillEmptySlots();
 }
 
 async function swapRandomTile() {
@@ -295,7 +315,8 @@ async function swapRandomTile() {
   const pool = Math.random() < 0.5 ? opciones.slice(0, 8) : opciones;
   const photo = pool[Math.floor(Math.random() * pool.length)]!;
   if (!(await preload(photo.url))) return;
-  if (slots.value.some((s) => s?.id === photo.id)) return;
+  // mientras cargaba pudo pasar al centro o a otra miniatura
+  if ([...slots.value, featured.value].some((p) => p?.id === photo.id)) return;
   // las de los invitados van quitando primero a las de la preboda
   const preboda = slots.value.flatMap((s, i) => (s && esPreboda(s) ? [i] : []));
   if (esPreboda(photo) && !preboda.length) return;
