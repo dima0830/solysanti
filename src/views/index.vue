@@ -41,6 +41,9 @@
     <!-- Botón flotante de música -->
     <InvitationAudio />
 
+    <!-- Durante la boda: botón fijo para subir fotos -->
+    <BotonFotos />
+
     <!-- Entrada personalizada: el arco y el árbol de la hacienda, con el nombre del invitado en el letrero -->
     <EntradaArco v-if="!vieneDelQr" />
   </main>
@@ -50,20 +53,12 @@
 import { onMounted } from "vue";
 import { boda } from "@/datos";
 import { vieneDelQr } from "@/invitado";
+import { irAMomentos } from "@/momentos";
 const eventDate = boda.fechaISO;
 
-/* Desde el QR de la pantalla: directo a subir fotos. Se repite mientras cargan las imágenes de
-   arriba (que mueven la página), salvo que el invitado ya la esté tocando */
+/* Desde el QR de la pantalla: directo a subir fotos */
 onMounted(() => {
-  if (!vieneDelQr) return;
-  const parar = new AbortController();
-  for (const gesto of ["touchstart", "wheel", "keydown", "mousedown"])
-    window.addEventListener(gesto, () => parar.abort(), { once: true, passive: true });
-  const ir = () => {
-    if (!parar.signal.aborted) document.getElementById("momentos")?.scrollIntoView({ behavior: "instant", block: "center" });
-  };
-  ir();
-  for (const ms of [300, 1000, 2500]) setTimeout(ir, ms);
+  if (vieneDelQr) irAMomentos();
 });
 </script>
 

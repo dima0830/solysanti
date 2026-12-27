@@ -10,7 +10,7 @@
              el invitado abrió su enlace personal.
   - Sin código: saludo general; en lugar de los formularios se pide abrir el enlace personal.
 */
-import { reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 import { boda } from "@/datos";
 import lista from "@/invitados.json";
 import { ErrorInvite, invite, type Respuesta } from "@/invite";
@@ -30,7 +30,19 @@ export const invitado = reactive({
   mensaje: "",
   /* desde cuándo se pueden subir fotos (milisegundos; 0 = siempre) */
   fotosDesde: 0,
+  /* cuándo termina la boda (milisegundos; 0 = sin hora de fin) */
+  finFiesta: 0,
 });
+
+const ahora = ref(Date.now());
+setInterval(() => (ahora.value = Date.now()), 30_000);
+
+/* ¿ya se pueden subir fotos? */
+export const fotosAbiertas = computed(() => ahora.value >= invitado.fotosDesde);
+/* durante la boda se muestra el botón fijo "Sube tus fotos" (solo a invitados reales) */
+export const enFiesta = computed(
+  () => invitado.estado === "listo" && fotosAbiertas.value && (!invitado.finFiesta || ahora.value < invitado.finFiesta),
+);
 
 export function guardarRespuesta(r: Respuesta) {
   invitado.nombre = r.name;
@@ -72,6 +84,7 @@ export async function cargarInvitado() {
       // la tarjeta abre las fotos boda.fotosHorasAntes antes del evento, nunca antes que Invite
       const inicio = Date.parse(event.startsAt ?? "") - boda.fotosHorasAntes * 3600_000 || 0;
       invitado.fotosDesde = Math.max(inicio, Date.parse(photosOpenAt ?? "") || 0);
+      invitado.finFiesta = Date.parse(event.endsAt ?? "") || 0;
       invitado.estado = "listo";
       recordar(invitado.codigo);
       return;

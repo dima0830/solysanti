@@ -25,7 +25,7 @@
       </div>
 
       <AvisoInvitado v-if="invitado.estado !== 'listo' && invitado.estado !== 'ejemplo'" />
-      <p v-else-if="!abiertas" class="texto-seccion">A partir del {{ fechaApertura }} podrás subir tus fotos aquí.</p>
+      <p v-else-if="!fotosAbiertas" class="texto-seccion">A partir del {{ fechaApertura }} podrás subir tus fotos aquí.</p>
       <div v-else class="acciones">
         <button type="button" class="btn-verde" :disabled="isSubmitting" @click="triggerFileInput">
           {{ selectedFiles.length ? "Añadir más" : "Subir fotos" }}
@@ -41,17 +41,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import AvisoInvitado from "@/components/AvisoInvitado.vue";
-import { invitado, simular } from "@/invitado";
+import { fotosAbiertas, invitado, simular } from "@/invitado";
 import { ErrorInvite, invite } from "@/invite";
 
 /* Las fotos se abren unas horas antes de la boda (ver fotosHorasAntes en src/datos.ts) */
-const ahora = ref(Date.now());
-let reloj = 0;
-onMounted(() => (reloj = window.setInterval(() => (ahora.value = Date.now()), 30000)));
-onBeforeUnmount(() => clearInterval(reloj));
-const abiertas = computed(() => ahora.value >= invitado.fotosDesde);
 const fechaApertura = computed(() =>
   new Date(invitado.fotosDesde).toLocaleString("es-CO", {
     day: "numeric",

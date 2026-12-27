@@ -15,7 +15,7 @@ export interface Respuesta {
 }
 
 export interface Invitacion {
-  event: { startsAt: string | null };
+  event: { startsAt: string | null; endsAt: string | null };
   guest: Respuesta;
   photosOpenAt: string | null;
 }
