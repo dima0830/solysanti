@@ -5,6 +5,9 @@
              El nombre, los pases y la respuesta que ya envió llegan de Invite (src/invite.ts).
   - Ejemplo: solysantinoscasamos.innube.online/invitado-de-ejemplo (src/invitados.json)
              Para mostrar la tarjeta: los formularios responden, pero no guardan nada.
+  - Fotos:   solysantinoscasamos.innube.online/?subir-fotos (el QR de /pantalla)
+             Va directo a subir fotos con el código que este celular recuerda de cuando
+             el invitado abrió su enlace personal.
   - Sin código: saludo general; en lugar de los formularios se pide abrir el enlace personal.
 */
 import { reactive } from "vue";
@@ -36,6 +39,26 @@ export function guardarRespuesta(r: Respuesta) {
   invitado.mensaje = r.message ?? "";
 }
 
+/* llegó escaneando el QR de la pantalla del evento */
+const parametros = new URLSearchParams(location.search);
+export const vieneDelQr = parametros.has("subir-fotos");
+
+const RECUERDO = "solysanti:codigo";
+function recordar(codigo: string) {
+  try {
+    localStorage.setItem(RECUERDO, codigo);
+  } catch {
+    /* sin almacenamiento: el QR pedirá abrir el enlace personal */
+  }
+}
+function recordado() {
+  try {
+    return localStorage.getItem(RECUERDO) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 const espera = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
 
 export async function cargarInvitado() {
@@ -47,6 +70,7 @@ export async function cargarInvitado() {
       guardarRespuesta(guest);
       invitado.fotosDesde = photosOpenAt;
       invitado.estado = "listo";
+      recordar(invitado.codigo);
       return;
     } catch (e) {
       const estado = e instanceof ErrorInvite ? e.estado : 0;
@@ -65,7 +89,7 @@ export async function cargarInvitado() {
 }
 
 function iniciar() {
-  invitado.codigo = new URLSearchParams(location.search).get("code")?.trim() ?? "";
+  invitado.codigo = parametros.get("code")?.trim() || (vieneDelQr ? recordado() : "");
   if (invitado.codigo) {
     void cargarInvitado();
     return;

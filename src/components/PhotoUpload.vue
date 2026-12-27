@@ -1,5 +1,5 @@
 <template>
-  <section class="fotos-section panel">
+  <section id="momentos" class="fotos-section panel">
     <div v-revelar class="seccion">
       <h2 class="titulo-seccion">Momentos</h2>
       <p class="texto-seccion">Comparte tus fotos de este hermoso día</p>

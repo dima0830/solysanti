@@ -19,6 +19,13 @@ export interface Invitacion {
   photosOpenAt: string | null;
 }
 
+export interface FotoPantalla {
+  id: string;
+  url: string;
+  uploadedBy: string;
+  caption: string | null;
+}
+
 /* Error con un mensaje en español que se puede mostrar al invitado. estado 0 = sin conexión */
 export class ErrorInvite extends Error {
   estado: number;
@@ -54,6 +61,8 @@ const enviar = <T>(ruta: string, cuerpo: unknown) =>
 const base = (codigo: string) => `/invitations/${encodeURIComponent(codigo)}`;
 
 export const invite = {
+  /* fotos aprobadas, solo para la pantalla del evento (src/views/pantalla.vue) */
+  fotosPantalla: (clave: string) => pedir<{ photos: FotoPantalla[] }>(`/screens/${encodeURIComponent(clave)}/photos`),
   leer: (codigo: string) => pedir<Invitacion>(base(codigo)),
   confirmar: (codigo: string, r: { status: "confirmed" | "declined"; attendees?: number; message?: string }) =>
     enviar<Respuesta>(`${base(codigo)}/rsvp`, r),
