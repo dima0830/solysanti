@@ -9,22 +9,23 @@
       <IconoAcuarela nombre="gramofono" />
     </template>
 
-    <p v-if="enviada" class="texto-seccion">
-      ¡Gracias! Anotamos <strong>{{ enviadaCancion }}</strong> para la fiesta.
-    </p>
+    <AvisoInvitado v-if="invitado.estado !== 'listo' && invitado.estado !== 'ejemplo'" />
+
+    <div v-else-if="enviada" class="formulario">
+      <p class="texto-seccion">
+        ¡Gracias! Anotamos <strong>{{ enviada }}</strong> para la fiesta.
+      </p>
+      <button type="button" class="btn-verde" @click="enviada = ''">Sugerir otra</button>
+    </div>
 
     <form v-else class="formulario" @submit.prevent="enviar">
       <label class="campo">
-        <span class="campo-etiqueta">Tu nombre completo</span>
-        <input v-model="nombre" class="campo-entrada" type="text" autocomplete="name" placeholder="Ingresa tu nombre" required />
+        <span class="campo-etiqueta">Canción</span>
+        <input v-model="cancion" class="campo-entrada" type="text" maxlength="200" placeholder="Nombre de la canción" required />
       </label>
       <label class="campo">
-        <span class="campo-etiqueta">Canción y artista</span>
-        <input v-model="cancion" class="campo-entrada" type="text" placeholder="Nombre de la canción y artista" required />
-      </label>
-      <label class="campo">
-        <span class="campo-etiqueta">Enlace de YouTube (opcional)</span>
-        <input v-model="enlace" class="campo-entrada" type="url" placeholder="https://youtube.com/…" />
+        <span class="campo-etiqueta">Artista (opcional)</span>
+        <input v-model="artista" class="campo-entrada" type="text" maxlength="200" placeholder="¿Quién la canta?" />
       </label>
 
       <p v-if="error" class="error">{{ error }}</p>
@@ -37,32 +38,36 @@
 </template>
 
 <script setup lang="ts">
-import { enviarFormulario } from "@/envio";
 import { ref } from "vue";
+import AvisoInvitado from "@/components/AvisoInvitado.vue";
 import TarjetaDetalle from "@/components/TarjetaDetalle.vue";
+import { invitado, simular } from "@/invitado";
+import { ErrorInvite, invite } from "@/invite";
 
-const nombre = ref("");
 const cancion = ref("");
-const enlace = ref("");
+const artista = ref("");
 const enviando = ref(false);
-const enviada = ref(false);
-const enviadaCancion = ref("");
+/* la última canción enviada ("" = mostrar el formulario) */
+const enviada = ref("");
 const error = ref("");
 
 async function enviar() {
+  const title = cancion.value.trim();
+  const artist = artista.value.trim();
+  if (!title) {
+    error.value = "Por favor escribe el nombre de la canción.";
+    return;
+  }
   error.value = "";
   enviando.value = true;
   try {
-    // Mismo destino que la confirmación de asistencia (ver src/envio.ts)
-    await enviarFormulario("/api/canciones", {
-      fullName: nombre.value.trim(),
-      song: cancion.value.trim(),
-      link: enlace.value.trim(),
-    });
-    enviadaCancion.value = cancion.value.trim();
-    enviada.value = true;
-  } catch {
-    error.value = "No pudimos guardar tu canción. Por favor intenta nuevamente.";
+    if (invitado.estado === "ejemplo") await simular();
+    else await invite.sugerirCancion(invitado.codigo, { title, ...(artist ? { artist } : {}) });
+    enviada.value = title;
+    cancion.value = "";
+    artista.value = "";
+  } catch (e) {
+    error.value = e instanceof ErrorInvite ? e.message : "No pudimos guardar tu canción. Por favor intenta nuevamente.";
   } finally {
     enviando.value = false;
   }

@@ -7,19 +7,23 @@
     <!-- Ícono de línea: lista con vistos -->
     <div class="icono-linea icono-grande"><IconoAcuarela nombre="pluma" /></div>
 
-    <p v-if="submitted" class="texto-seccion gracias">
-      <template v-if="isAttending">
-        ¡Gracias, <strong>{{ submittedName }}</strong>! Recibimos tu confirmación
-        <template v-if="invitado.pases > 1 && submittedPasses < invitado.pases">
-          con {{ submittedPasses }} de tus {{ invitado.pases }} pases.
+    <AvisoInvitado v-if="!puedeResponder" />
+    <template v-else-if="respondio">
+      <p class="texto-seccion gracias">
+        <template v-if="invitado.respuesta === 'confirmed'">
+          ¡Gracias, <strong>{{ invitado.nombre }}</strong>! Recibimos tu confirmación
+          <template v-if="invitado.asistentes < invitado.pases">
+            con {{ invitado.asistentes }} de tus {{ invitado.pases }} pases.
+          </template>
+          <template v-else>con {{ invitado.asistentes }} {{ invitado.asistentes === 1 ? "pase" : "pases" }}.</template>
         </template>
-        <template v-else>con {{ submittedPasses }} {{ submittedPasses === 1 ? "pase" : "pases" }}.</template>
-      </template>
-      <template v-else>
-        Gracias por avisarnos, <strong>{{ submittedName }}</strong>. Te vamos a extrañar.
-      </template>
-    </p>
-    <button v-else type="button" class="btn-verde" @click="abierta = true">
+        <template v-else>
+          Gracias por avisarnos, <strong>{{ invitado.nombre }}</strong>. Te vamos a extrañar.
+        </template>
+      </p>
+      <button type="button" class="btn-verde" @click="abrir">Cambiar mi respuesta</button>
+    </template>
+    <button v-else type="button" class="btn-verde" @click="abrir">
       Confirmar asistencia
     </button>
 
@@ -36,16 +40,6 @@
             <span>{{ opcion.texto }}</span>
           </label>
         </div>
-
-        <label class="campo">
-          <span class="campo-etiqueta">Nombre completo*</span>
-          <input v-model="guestName" type="text" required autocomplete="name" class="campo-entrada" placeholder="Ingresa tu nombre completo" />
-        </label>
-
-        <label class="campo">
-          <span class="campo-etiqueta">Número móvil</span>
-          <input v-model="guestPhone" type="tel" autocomplete="tel" class="campo-entrada" placeholder="Ej: 300 123 4567" />
-        </label>
 
         <!-- PASES: con enlace personalizado se pregunta si usarán todos los pases asignados -->
         <fieldset v-if="isAttending && invitado.pases > 1" class="campo">
@@ -78,27 +72,9 @@
 
         <p v-else-if="isAttending && invitado.pases === 1" class="campo-etiqueta un-pase">Tienes 1 pase reservado para ti.</p>
 
-        <!-- sin pases en el enlace: se pregunta cuántas personas vienen -->
-        <fieldset v-else-if="isAttending" class="campo">
-          <legend class="campo-etiqueta">¿Cuántas personas asistirán?</legend>
-          <div class="pases">
-            <button
-              v-for="num in [1, 2, 3, 4]"
-              :key="num"
-              type="button"
-              class="pase"
-              :class="{ activo: passesCount === num }"
-              :aria-pressed="passesCount === num"
-              @click="passesCount = num"
-            >
-              {{ num }}
-            </button>
-          </div>
-        </fieldset>
-
         <label class="campo">
           <span class="campo-etiqueta">Mensaje para los novios</span>
-          <input v-model="guestMessage" type="text" class="campo-entrada" placeholder="Escribe algo bonito… (opcional)" />
+          <input v-model="guestMessage" type="text" maxlength="1000" class="campo-entrada" placeholder="Escribe algo bonito… (opcional)" />
         </label>
 
         <p v-if="confirmationError" class="error">{{ confirmationError }}</p>
@@ -113,26 +89,22 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import AvisoInvitado from "@/components/AvisoInvitado.vue";
 import VentanaModal from "@/components/VentanaModal.vue";
-import { enviarFormulario } from "@/envio";
-import { invitado } from "@/invitado";
+import { guardarRespuesta, invitado, simular } from "@/invitado";
+import { ErrorInvite, invite } from "@/invite";
 import { boda } from "@/datos";
 
-// Los valores se guardan igual que antes en /api/rsvp
-const SI_ASISTE = "Acepto con mucho gusto";
-const NO_ASISTE = "Lamentablemente no puedo asistir";
-const opcionesAsistencia = [
-  { valor: SI_ASISTE, texto: "¡Sí, confirmo!" },
-  { valor: NO_ASISTE, texto: "No puedo 😢" },
+type Asistencia = "confirmed" | "declined";
+const opcionesAsistencia: { valor: Asistencia; texto: string }[] = [
+  { valor: "confirmed", texto: "¡Sí, confirmo!" },
+  { valor: "declined", texto: "No puedo 😢" },
 ];
 
 const abierta = ref(false);
-/* Con enlace personalizado: el nombre viene escrito y solo se pueden elegir los pases asignados */
-const guestName = ref(invitado.nombre);
-const guestPhone = ref("");
 const guestMessage = ref("");
-const attendance = ref("");
-const passesCount = ref<number | null>(invitado.pases === 1 ? 1 : null);
+const attendance = ref<Asistencia | "">("");
+const passesCount = ref<number | null>(null);
 /* ¿usarán todos los pases asignados? (null = aún no responde) */
 const usaTodos = ref<boolean | null>(null);
 function elegirTodos(todos: boolean) {
@@ -140,52 +112,58 @@ function elegirTodos(todos: boolean) {
   passesCount.value = todos ? invitado.pases : null;
 }
 const confirmationError = ref("");
-
 const isSubmitting = ref(false);
-const submitted = ref(false);
-const submittedName = ref("");
-const submittedPasses = ref(0);
 
-const isAttending = computed(() => attendance.value === SI_ASISTE);
+const puedeResponder = computed(() => invitado.estado === "listo" || invitado.estado === "ejemplo");
+const respondio = computed(() => invitado.respuesta !== "pending");
+const isAttending = computed(() => attendance.value === "confirmed");
+
+/* La ventana se abre con lo que el invitado ya había respondido, para que solo cambie lo
+   que quiera (Invite reemplaza la respuesta anterior completa, incluido el mensaje) */
+function abrir() {
+  const asistia = invitado.respuesta === "confirmed";
+  attendance.value = invitado.respuesta === "pending" ? "" : invitado.respuesta;
+  guestMessage.value = invitado.mensaje;
+  usaTodos.value = asistia ? invitado.asistentes >= invitado.pases : null;
+  passesCount.value = invitado.pases === 1 ? 1 : asistia ? invitado.asistentes : null;
+  confirmationError.value = "";
+  abierta.value = true;
+}
 
 async function confirmAttendance() {
   if (!attendance.value) {
     confirmationError.value = "Por favor selecciona si asistirás.";
     return;
   }
-  if (!guestName.value.trim()) {
-    confirmationError.value = "Por favor escribe tu nombre completo.";
-    return;
-  }
   if (isAttending.value && !passesCount.value) {
     confirmationError.value =
-      invitado.pases > 1 && usaTodos.value === null
-        ? "Por favor dinos si usarán todos los pases."
-        : "Por favor selecciona cuántos pases usarán.";
+      usaTodos.value === null ? "Por favor dinos si usarán todos los pases." : "Por favor selecciona cuántos pases usarán.";
     return;
   }
 
   confirmationError.value = "";
   isSubmitting.value = true;
-  const pases = isAttending.value ? (passesCount.value ?? 0) : 0;
+  const status = attendance.value;
+  const attendees = isAttending.value ? (passesCount.value ?? 1) : 0;
+  const message = guestMessage.value.trim();
 
   try {
-    await enviarFormulario("/api/rsvp", {
-      fullName: guestName.value.trim(),
-      phone: guestPhone.value.trim(),
-      attendance: attendance.value,
-      passesCount: pases,
-      message: guestMessage.value.trim(),
-      // de qué enlace llegó la confirmación (columna "Invitación para" en la hoja)
-      ...(invitado.nombre ? { invitacion: invitado.nombre, pasesAsignados: invitado.pases || "" } : {}),
-    });
-    submittedName.value = guestName.value.trim();
-    submittedPasses.value = pases;
-    submitted.value = true;
+    if (invitado.estado === "ejemplo") {
+      await simular();
+      guardarRespuesta({ name: invitado.nombre, passes: invitado.pases, status, attendees, message });
+    } else {
+      guardarRespuesta(
+        await invite.confirmar(invitado.codigo, {
+          status,
+          ...(attendees ? { attendees } : {}),
+          ...(message ? { message } : {}),
+        }),
+      );
+    }
     abierta.value = false;
-  } catch {
+  } catch (e) {
     confirmationError.value =
-      "No pudimos guardar tu confirmación. Por favor intenta nuevamente.";
+      e instanceof ErrorInvite ? e.message : "No pudimos guardar tu confirmación. Por favor intenta nuevamente.";
   } finally {
     isSubmitting.value = false;
   }

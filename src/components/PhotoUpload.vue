@@ -2,7 +2,7 @@
   <section class="fotos-section panel">
     <div v-revelar class="seccion">
       <h2 class="titulo-seccion">Momentos</h2>
-      <p class="texto-seccion">Comparte tus fotos y videos de este hermoso día</p>
+      <p class="texto-seccion">Comparte tus fotos de este hermoso día</p>
 
       <!-- Ícono de línea: fotos -->
       <div class="icono-linea icono-grande"><IconoAcuarela nombre="copas" /></div>
@@ -10,7 +10,7 @@
       <input
         ref="fileInputRef"
         type="file"
-        accept="image/*,video/*"
+        accept="image/*"
         multiple
         class="input-oculto"
         @change="handleFileSelect"
@@ -19,18 +19,19 @@
       <!-- VISTA PREVIA -->
       <div v-if="selectedFiles.length" class="preview-grid">
         <div v-for="(file, index) in selectedFiles" :key="file.preview" class="preview-item">
-          <video v-if="file.file.type.startsWith('video/')" :src="file.preview" muted playsinline></video>
-          <img v-else :src="file.preview" :alt="file.name" />
-          <button type="button" class="btn-remove" :aria-label="`Quitar ${file.name}`" @click="removeFile(index)">✕</button>
+          <img :src="file.preview" :alt="file.name" />
+          <button type="button" class="btn-remove" :aria-label="`Quitar ${file.name}`" :disabled="isSubmitting" @click="removeFile(index)">✕</button>
         </div>
       </div>
 
-      <div class="acciones">
+      <AvisoInvitado v-if="invitado.estado !== 'listo' && invitado.estado !== 'ejemplo'" />
+      <p v-else-if="!abiertas" class="texto-seccion">Podrás subir tus fotos aquí a partir del {{ fechaApertura }}.</p>
+      <div v-else class="acciones">
         <button type="button" class="btn-verde" :disabled="isSubmitting" @click="triggerFileInput">
           {{ selectedFiles.length ? "Añadir más" : "Subir fotos" }}
         </button>
         <button v-if="selectedFiles.length" type="button" class="btn-verde" :disabled="isSubmitting" @click="enviarFotos">
-          {{ isSubmitting ? "Enviando..." : `Enviar (${selectedFiles.length})` }}
+          {{ isSubmitting ? `Enviando… (faltan ${selectedFiles.length})` : `Enviar (${selectedFiles.length})` }}
         </button>
       </div>
 
@@ -40,8 +41,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import { enviarArchivos } from "@/envio";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import AvisoInvitado from "@/components/AvisoInvitado.vue";
+import { invitado, simular } from "@/invitado";
+import { ErrorInvite, invite } from "@/invite";
+
+/* Invite recibe fotos desde 12 horas antes de la boda (photosOpenAt) */
+const ahora = ref(Date.now());
+let reloj = 0;
+onMounted(() => (reloj = window.setInterval(() => (ahora.value = Date.now()), 30000)));
+onBeforeUnmount(() => clearInterval(reloj));
+const abiertas = computed(() => !invitado.fotosDesde || ahora.value >= Date.parse(invitado.fotosDesde));
+const fechaApertura = computed(() =>
+  new Date(invitado.fotosDesde ?? 0).toLocaleDateString("es-CO", { day: "numeric", month: "long", timeZone: "America/Bogota" }),
+);
 
 interface PreviewFile {
   file: File;
@@ -63,7 +76,7 @@ function handleFileSelect(event: Event) {
   const target = event.target as HTMLInputElement;
   if (!target.files) return;
   Array.from(target.files).forEach((file) => {
-    if (file.type.startsWith("image/") || file.type.startsWith("video/")) {
+    if (file.type.startsWith("image/")) {
       selectedFiles.value.push({
         file,
         name: file.name,
@@ -87,22 +100,17 @@ async function enviarFotos() {
   statusMessage.value = "";
 
   try {
-    const formData = new FormData();
-    selectedFiles.value.forEach((item, index) => {
-      formData.append(`fotos[${index}]`, item.file);
-    });
-
-    // Modo muestra, hoja de Google (Drive) o servidor propio: ver src/envio.ts
-    await enviarArchivos("/api/fotos", formData);
-
+    // de una en una: cada foto guardada sale de la lista, así un reintento no la repite
+    while (selectedFiles.value.length) {
+      if (invitado.estado === "ejemplo") await simular();
+      else await invite.subirFoto(invitado.codigo, selectedFiles.value[0].file);
+      removeFile(0);
+    }
     statusType.value = "success";
     statusMessage.value = "¡Gracias por compartir tus recuerdos!";
-
-    selectedFiles.value.forEach((item) => URL.revokeObjectURL(item.preview));
-    selectedFiles.value = [];
-  } catch {
+  } catch (e) {
     statusType.value = "error";
-    statusMessage.value = "Error al subir las imágenes. Inténtalo de nuevo.";
+    statusMessage.value = e instanceof ErrorInvite ? e.message : "Error al subir las fotos. Inténtalo de nuevo.";
   } finally {
     isSubmitting.value = false;
   }
@@ -146,8 +154,7 @@ async function enviarFotos() {
   box-shadow: 0 3px 8px rgba(60, 50, 30, 0.2);
 }
 
-.preview-item img,
-.preview-item video {
+.preview-item img {
   width: 100%;
   height: 100%;
   object-fit: cover;

@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AvisoInvitado: typeof import('./src/components/AvisoInvitado.vue')['default']
     CountdownTimer: typeof import('./src/components/CountdownTimer.vue')['default']
     DressCodeSection: typeof import('./src/components/DressCodeSection.vue')['default']
     EntradaArco: typeof import('./src/components/EntradaArco.vue')['default']
