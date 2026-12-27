@@ -11,6 +11,7 @@
   - Sin código: saludo general; en lugar de los formularios se pide abrir el enlace personal.
 */
 import { reactive } from "vue";
+import { boda } from "@/datos";
 import lista from "@/invitados.json";
 import { ErrorInvite, invite, type Respuesta } from "@/invite";
 
@@ -27,8 +28,8 @@ export const invitado = reactive({
   respuesta: "pending" as Respuesta["status"],
   asistentes: 0,
   mensaje: "",
-  /* desde cuándo se pueden subir fotos (ISO) */
-  fotosDesde: null as string | null,
+  /* desde cuándo se pueden subir fotos (milisegundos; 0 = siempre) */
+  fotosDesde: 0,
 });
 
 export function guardarRespuesta(r: Respuesta) {
@@ -66,9 +67,11 @@ export async function cargarInvitado() {
   // si falla la conexión se intenta 3 veces antes de avisar
   for (let intento = 1; ; intento++) {
     try {
-      const { guest, photosOpenAt } = await invite.leer(invitado.codigo);
+      const { event, guest, photosOpenAt } = await invite.leer(invitado.codigo);
       guardarRespuesta(guest);
-      invitado.fotosDesde = photosOpenAt;
+      // la tarjeta abre las fotos boda.fotosHorasAntes antes del evento, nunca antes que Invite
+      const inicio = Date.parse(event.startsAt ?? "") - boda.fotosHorasAntes * 3600_000 || 0;
+      invitado.fotosDesde = Math.max(inicio, Date.parse(photosOpenAt ?? "") || 0);
       invitado.estado = "listo";
       recordar(invitado.codigo);
       return;

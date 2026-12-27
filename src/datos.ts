@@ -9,6 +9,9 @@ export const boda = {
   novio: "Santiago",
   // fecha y hora para la cuenta regresiva (hora Colombia, UTC-5)
   fechaISO: "2027-03-12T16:00:00-05:00",
+  // cuántas horas antes de la hora del evento EN INVITE se pueden subir fotos (4:00 p. m. - 2 = 2:00 p. m.).
+  // Invite las abriría 12 horas antes. Para una prueba basta con cambiar la fecha en Invite.
+  fotosHorasAntes: 2,
   diaSemana: "Viernes",
   dia: "12",
   mes: "Marzo",
